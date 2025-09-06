@@ -1,10 +1,8 @@
 let openShopping = document.querySelector(".shopping");
 let closeShopping = document.querySelector(".closeShopping");
 let list = document.querySelector(".list");
-let listCard = document.querySelector(".listCard");
+
 let body = document.querySelector("body");
-let total = document.querySelector(".total");
-let quantity = document.querySelector(".quantity");
 
 openShopping.addEventListener("click", () => {
   body.classList.add("active", "hide");
@@ -14,108 +12,78 @@ closeShopping.addEventListener("click", () => {
   body.classList.remove("active", "hide");
 });
 
-async function getData() {
-  let response = await fetch("first.json");
-  let products = await response.json();
+function addtocard(id, name, price) {
+  let card = JSON.parse(localStorage.getItem("card")) || [];
+  let existing = card.find((item) => item.id === id);
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    card.push({ id, name, price, qty: 1 });
+    increaseCount();
+    caltotalAmount();
+  }
 
-  products.forEach((element) => {
-    let newDiv = document.createElement("div");
-    newDiv.classList.add("item");
+  localStorage.setItem("card", JSON.stringify(card));
+
+  displayCard();
+}
+
+function displayCard() {
+  let card = JSON.parse(localStorage.getItem("card")) || [];
+  let listCard = document.querySelector(".listCard");
+
+  listCard.innerHTML = "";
+  card.forEach((item) => {
+    let newDiv = document.createElement("li");
     newDiv.innerHTML = `
-     <img src="${element.image}"/ height = 100px>
-     <div class="title">${element.name}</div>
-    <div class="price">${element.price.toLocaleString()}</div>
-     <button onclick="addToCard()">Add To Card</button>
-    
-     
+    <div class="cardItem">
+<div class="productName">${item.name}</div>
+<div>$${item.price}</div>
+<div>
+<span>${item.qty}</span>
+</div>
+<button class="deletBtn" onclick="deletItemBtn(${item.id})">Delet</button>
+</div>
+<hr>
     `;
-    list.appendChild(newDiv);
-
-    newDiv.addEventListener('click',()=>{
-      let newDiv = document.createElement('li')
-      newDiv.classList.add()
-      newDiv.innerHTML = `
-      <img src="${element.image}" height= 50px >
-          <div>${element.name}</div>
-        <div>$${element.price}</div>
-        <div>
-          <span><</span>
-          <span>${quantity.innerHTML}</span>
-          <span>></span>
-        </div>
-      
-
-        
-      `;
-
-      listCard.appendChild(newDiv)
-    })
+    listCard.appendChild(newDiv);
   });
 }
 
-getData()
+let count = 0;
+function increaseCount() {
+  let quantity = document.querySelector(".quantity");
+  count++;
+  quantity.textContent = count;
+}
 
-// let listCards = [];
-// function initApp() {
-//   products.forEach((value, key) => {
-//     let newDiv = document.createElement("div");
-//     newDiv.classList.add("item");
-//     newDiv.innerHTML = `
-//     <img src="${value.image}"/ height = 100px>
-//     <div class="title">${value.name}</div>
-//     <div class="price">${value.price.toLocaleString()}</div>
-//     <button onclick="addToCard(${key})">Add To Card</button>
+function caltotalAmount() {
+  let card = JSON.parse(localStorage.getItem("card")) || [];
+  let totalAmount = card.reduce((sum, item) => sum + item.price * item.qty, 0);
+  console.log(totalAmount);
 
-//     `;
-//     list.appendChild(newDiv);
-//   });
-//
-// initApp();
+  let total = document.querySelector(".total");
 
-// function addToCard(key) {
-//   if (listCards[key] == null) {
-//     listCards[key] = products[key];
-//     listCards[key].quantity = 1;
-//   }
-//   reloadCard();
-// }
+  total.textContent = `$${totalAmount}`;
+}
 
-// function reloadCard() {
-//   listCards.innerHTML = "";
-//   let count = 0;
-//   let totalPrice = 0;
-//   listCards.forEach((value, key) => {
-//     totalPrice = totalPrice + value.price;
-//     count = count + value.quantity;
+function deletItemBtn(prodctId) {
+  let card = JSON.parse(localStorage.getItem("card")) || [];
+  card = card.filter((item) => item.id !== prodctId);
+  localStorage.setItem("card", JSON.stringify(card));
 
-//     if (value != null) {
-//       let newDiv = document.createElement("li");
-//       newDiv.innerHTML = `
-//         <img src="${value.image}" >
-//          <div>$${value.price.toLocaleString()}</div>
-//        <div>${value.quantity}</div>
+  displayCard();
+}
 
-//        <div>
-//      <button onclick="changeQuantity(${key},${value.quantity - 1})">-</button>
-//      <div class="count">${value.quantity}</div>
-//      <button onclick="changeQuantity(${key},${value.quantity + 1})">+</button>
-// </div>
-//       `;
-//       listCard.appendChild(newDiv);
-//     }
-//   });
+window.onload = function () {
+  displayCard();
+  caltotalAmount();
+  increaseCount();
+};
 
-//   total.innerText = "Total Price : $" + totalPrice.toLocaleString();
-//   quantity.innerText = count;
-// }
-
-// function changeQuantity(key,quantity) {
-//    if(quantity == 0){
-//     delete listCards[key];
-//    }else{
-//     listCards[key].quantity = quantity;
-//     listCards[key].price = quantity * products[key].price;
-//    }
-// reloadCard();
-
-// }
+let clearBtn = document.querySelector(".clearBtn");
+clearBtn.addEventListener("click", () => {
+  localStorage.clear();
+  alert("card was clear!");
+  displayCard();
+});
